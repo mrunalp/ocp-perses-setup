@@ -1,0 +1,264 @@
+apiVersion: perses.dev/v1alpha1
+kind: PersesDashboard
+metadata:
+  name: top-cpu-pods
+  namespace: perses-example
+spec:
+  display:
+    name: Top CPU Pods & Node Pressure
+  duration: 1h
+  panels:
+    "0_0":
+      kind: Panel
+      spec:
+        display:
+          name: Top 10 Pods by CPU Usage
+          description: Shows the top 10 pods consuming the most CPU across the cluster.
+        plugin:
+          kind: TimeSeriesChart
+          spec:
+            legend:
+              position: bottom
+              mode: table
+              size: small
+              values:
+                - last
+            yAxis:
+              format:
+                unit: decimal
+              label: CPU Cores
+            visual:
+              display: line
+              lineWidth: 1.5
+              areaOpacity: 0.3
+              palette:
+                mode: auto
+        queries:
+          - kind: TimeSeriesQuery
+            spec:
+              plugin:
+                kind: PrometheusTimeSeriesQuery
+                spec:
+                  datasource:
+                    kind: PrometheusDatasource
+                  query: |-
+                    topk(10,
+                      sum by (namespace, pod) (
+                        rate(container_cpu_usage_seconds_total{container!="", pod!=""}[$__rate_interval])
+                      )
+                    )
+                  seriesNameFormat: '{{namespace}}/{{pod}}'
+    "1_0":
+      kind: Panel
+      spec:
+        display:
+          name: Node CPU Usage (sorted)
+          description: CPU usage per node, sorted highest to lowest.
+        plugin:
+          kind: TimeSeriesChart
+          spec:
+            legend:
+              position: bottom
+              mode: table
+              size: small
+              values:
+                - last
+            yAxis:
+              format:
+                unit: percent-decimal
+              label: CPU Usage
+            visual:
+              display: line
+              lineWidth: 1.5
+              areaOpacity: 0.3
+              palette:
+                mode: auto
+        queries:
+          - kind: TimeSeriesQuery
+            spec:
+              plugin:
+                kind: PrometheusTimeSeriesQuery
+                spec:
+                  datasource:
+                    kind: PrometheusDatasource
+                  query: |-
+                    sort_desc(
+                      1 - avg by (node) (
+                        rate(node_cpu_seconds_total{mode="idle"}[$__rate_interval])
+                      )
+                    )
+                  seriesNameFormat: '{{node}}'
+    "1_1":
+      kind: Panel
+      spec:
+        display:
+          name: Node Memory Pressure
+          description: Percentage of memory used per node, sorted by highest usage.
+        plugin:
+          kind: TimeSeriesChart
+          spec:
+            legend:
+              position: bottom
+              mode: table
+              size: small
+              values:
+                - last
+            yAxis:
+              format:
+                unit: percent-decimal
+              label: Memory Usage
+            visual:
+              display: line
+              lineWidth: 1.5
+              areaOpacity: 0.3
+              palette:
+                mode: auto
+        queries:
+          - kind: TimeSeriesQuery
+            spec:
+              plugin:
+                kind: PrometheusTimeSeriesQuery
+                spec:
+                  datasource:
+                    kind: PrometheusDatasource
+                  query: |-
+                    sort_desc(
+                      1 - (
+                        node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes
+                      )
+                    )
+                  seriesNameFormat: '{{instance}}'
+    "1_2":
+      kind: Panel
+      spec:
+        display:
+          name: Node Disk Pressure
+          description: Percentage of filesystem used per node, sorted by highest usage.
+        plugin:
+          kind: TimeSeriesChart
+          spec:
+            legend:
+              position: bottom
+              mode: table
+              size: small
+              values:
+                - last
+            yAxis:
+              format:
+                unit: percent-decimal
+              label: Disk Usage
+            visual:
+              display: line
+              lineWidth: 1.5
+              areaOpacity: 0.3
+              palette:
+                mode: auto
+        queries:
+          - kind: TimeSeriesQuery
+            spec:
+              plugin:
+                kind: PrometheusTimeSeriesQuery
+                spec:
+                  datasource:
+                    kind: PrometheusDatasource
+                  query: |-
+                    sort_desc(
+                      1 - (
+                        node_filesystem_avail_bytes{mountpoint="/", fstype!="rootfs"}
+                        / node_filesystem_size_bytes{mountpoint="/", fstype!="rootfs"}
+                      )
+                    )
+                  seriesNameFormat: '{{instance}}'
+    "2_0":
+      kind: Panel
+      spec:
+        display:
+          name: CPU Usage by Namespace
+          description: Total CPU usage per namespace, sorted highest to lowest.
+        plugin:
+          kind: TimeSeriesChart
+          spec:
+            legend:
+              position: bottom
+              mode: table
+              size: small
+              values:
+                - last
+            yAxis:
+              format:
+                unit: decimal
+              label: CPU Cores
+            visual:
+              display: line
+              lineWidth: 1.5
+              areaOpacity: 0.5
+              palette:
+                mode: auto
+              stack: all
+        queries:
+          - kind: TimeSeriesQuery
+            spec:
+              plugin:
+                kind: PrometheusTimeSeriesQuery
+                spec:
+                  datasource:
+                    kind: PrometheusDatasource
+                  query: |-
+                    sort_desc(
+                      sum by (namespace) (
+                        rate(container_cpu_usage_seconds_total{container!="", pod!=""}[$__rate_interval])
+                      )
+                    )
+                  seriesNameFormat: '{{namespace}}'
+  layouts:
+    - kind: Grid
+      spec:
+        display:
+          title: Top CPU Pods
+          collapse:
+            open: true
+        items:
+          - x: 0
+            "y": 0
+            width: 24
+            height: 12
+            content:
+              $ref: '#/spec/panels/0_0'
+    - kind: Grid
+      spec:
+        display:
+          title: Node Pressure (sorted by CPU)
+          collapse:
+            open: true
+        items:
+          - x: 0
+            "y": 0
+            width: 24
+            height: 10
+            content:
+              $ref: '#/spec/panels/1_0'
+          - x: 0
+            "y": 10
+            width: 12
+            height: 10
+            content:
+              $ref: '#/spec/panels/1_1'
+          - x: 12
+            "y": 10
+            width: 12
+            height: 10
+            content:
+              $ref: '#/spec/panels/1_2'
+    - kind: Grid
+      spec:
+        display:
+          title: CPU Usage by Project (Namespace)
+          collapse:
+            open: true
+        items:
+          - x: 0
+            "y": 0
+            width: 24
+            height: 12
+            content:
+              $ref: '#/spec/panels/2_0'
