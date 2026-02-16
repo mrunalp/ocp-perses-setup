@@ -7,23 +7,6 @@ spec:
   display:
     name: etcd / Overview
   duration: 1h
-  variables:
-    - kind: ListVariable
-      spec:
-        display:
-          name: cluster
-          hidden: false
-        allowAllValue: false
-        allowMultiple: false
-        plugin:
-          kind: PrometheusLabelValuesVariable
-          spec:
-            datasource:
-              kind: PrometheusDatasource
-            labelName: cluster
-            matchers:
-              - 'etcd_server_has_leader{job=~".*etcd.*"}'
-        name: cluster
   panels:
     "0_0":
       kind: Panel
@@ -46,8 +29,8 @@ spec:
                 spec:
                   datasource:
                     kind: PrometheusDatasource
-                  query: 'sum(etcd_server_has_leader{cluster="$cluster",job=~".*etcd.*"})'
-                  seriesNameFormat: '{{cluster}} {{namespace}}'
+                  query: 'sum(etcd_server_has_leader{job=~".*etcd.*"})'
+                  seriesNameFormat: '{{namespace}}'
     "1_0":
       kind: Panel
       spec:
@@ -82,7 +65,7 @@ spec:
                   query: |-
                     sum(
                       rate(
-                        grpc_server_started_total{cluster="$cluster",grpc_type="unary",job=~".*etcd.*"}[$__rate_interval]
+                        grpc_server_started_total{grpc_type="unary",job=~".*etcd.*"}[$__rate_interval]
                       )
                     )
                   seriesNameFormat: RPC Rate
@@ -96,7 +79,7 @@ spec:
                   query: |-
                     sum(
                       rate(
-                        grpc_server_handled_total{cluster="$cluster",grpc_code=~"Unknown|FailedPrecondition|ResourceExhausted|Internal|Unavailable|DataLoss|DeadlineExceeded",grpc_type="unary",job=~".*etcd.*"}[$__rate_interval]
+                        grpc_server_handled_total{grpc_code=~"Unknown|FailedPrecondition|ResourceExhausted|Internal|Unavailable|DataLoss|DeadlineExceeded",grpc_type="unary",job=~".*etcd.*"}[$__rate_interval]
                       )
                     )
                   seriesNameFormat: RPC failed Rate
@@ -132,8 +115,8 @@ spec:
                   datasource:
                     kind: PrometheusDatasource
                   query: |-
-                    sum(grpc_server_started_total{cluster="$cluster",grpc_service="etcdserverpb.Watch",grpc_type="bidi_stream",job=~".*etcd.*"})
-                    - sum(grpc_server_handled_total{cluster="$cluster",grpc_service="etcdserverpb.Watch",grpc_type="bidi_stream"})
+                    sum(grpc_server_started_total{grpc_service="etcdserverpb.Watch",grpc_type="bidi_stream",job=~".*etcd.*"})
+                    - sum(grpc_server_handled_total{grpc_service="etcdserverpb.Watch",grpc_type="bidi_stream"})
                   seriesNameFormat: Watch Streams
           - kind: TimeSeriesQuery
             spec:
@@ -143,8 +126,8 @@ spec:
                   datasource:
                     kind: PrometheusDatasource
                   query: |-
-                    sum(grpc_server_started_total{cluster="$cluster",grpc_service="etcdserverpb.Lease",grpc_type="bidi_stream",job=~".*etcd.*"})
-                    - sum(grpc_server_handled_total{cluster="$cluster",grpc_service="etcdserverpb.Lease",grpc_type="bidi_stream"})
+                    sum(grpc_server_started_total{grpc_service="etcdserverpb.Lease",grpc_type="bidi_stream",job=~".*etcd.*"})
+                    - sum(grpc_server_handled_total{grpc_service="etcdserverpb.Lease",grpc_type="bidi_stream"})
                   seriesNameFormat: Lease Streams
     "2_0":
       kind: Panel
@@ -176,7 +159,7 @@ spec:
                 spec:
                   datasource:
                     kind: PrometheusDatasource
-                  query: 'etcd_mvcc_db_total_size_in_bytes{cluster="$cluster",job=~".*etcd.*"}'
+                  query: 'etcd_mvcc_db_total_size_in_bytes{job=~".*etcd.*"}'
                   seriesNameFormat: '{{instance}} DB Size'
     "2_1":
       kind: Panel
@@ -213,7 +196,7 @@ spec:
                       0.99,
                       sum by (instance, le) (
                         rate(
-                          etcd_disk_wal_fsync_duration_seconds_bucket{cluster="$cluster",job=~".*etcd.*"}[$__rate_interval]
+                          etcd_disk_wal_fsync_duration_seconds_bucket{job=~".*etcd.*"}[$__rate_interval]
                         )
                       )
                     )
@@ -230,7 +213,7 @@ spec:
                       0.99,
                       sum by (instance, le) (
                         rate(
-                          etcd_disk_backend_commit_duration_seconds_bucket{cluster="$cluster",job=~".*etcd.*"}[$__rate_interval]
+                          etcd_disk_backend_commit_duration_seconds_bucket{job=~".*etcd.*"}[$__rate_interval]
                         )
                       )
                     )
@@ -265,7 +248,7 @@ spec:
                 spec:
                   datasource:
                     kind: PrometheusDatasource
-                  query: 'changes(etcd_server_leader_changes_seen_total{cluster="$cluster",job=~".*etcd.*"}[1d])'
+                  query: 'changes(etcd_server_leader_changes_seen_total{job=~".*etcd.*"}[1d])'
                   seriesNameFormat: '{{instance}} total leader elections per day'
     "4_0":
       kind: Panel
@@ -299,7 +282,7 @@ spec:
                     kind: PrometheusDatasource
                   query: |-
                     rate(
-                      etcd_network_client_grpc_received_bytes_total{cluster="$cluster",job=~".*etcd.*"}[$__rate_interval]
+                      etcd_network_client_grpc_received_bytes_total{job=~".*etcd.*"}[$__rate_interval]
                     )
                   seriesNameFormat: '{{instance}} client traffic in'
     "4_1":
@@ -334,7 +317,7 @@ spec:
                     kind: PrometheusDatasource
                   query: |-
                     rate(
-                      etcd_network_client_grpc_sent_bytes_total{cluster="$cluster",job=~".*etcd.*"}[$__rate_interval]
+                      etcd_network_client_grpc_sent_bytes_total{job=~".*etcd.*"}[$__rate_interval]
                     )
                   seriesNameFormat: '{{instance}} client traffic out'
     "4_2":
@@ -369,7 +352,7 @@ spec:
                     kind: PrometheusDatasource
                   query: |-
                     sum by (instance) (
-                      rate(etcd_network_peer_received_bytes_total{cluster="$cluster",job=~".*etcd.*"}[$__rate_interval])
+                      rate(etcd_network_peer_received_bytes_total{job=~".*etcd.*"}[$__rate_interval])
                     )
                   seriesNameFormat: '{{instance}} peer traffic in'
     "4_3":
@@ -404,7 +387,7 @@ spec:
                     kind: PrometheusDatasource
                   query: |-
                     sum by (instance) (
-                      rate(etcd_network_peer_sent_bytes_total{cluster="$cluster",job=~".*etcd.*"}[$__rate_interval])
+                      rate(etcd_network_peer_sent_bytes_total{job=~".*etcd.*"}[$__rate_interval])
                     )
                   seriesNameFormat: '{{instance}} peer traffic out'
     "5_0":
@@ -442,7 +425,7 @@ spec:
                       0.99,
                       sum by (instance, le) (
                         rate(
-                          etcd_network_peer_round_trip_time_seconds_bucket{cluster="$cluster",job=~".*etcd.*"}[$__rate_interval]
+                          etcd_network_peer_round_trip_time_seconds_bucket{job=~".*etcd.*"}[$__rate_interval]
                         )
                       )
                     )
@@ -478,7 +461,7 @@ spec:
                 spec:
                   datasource:
                     kind: PrometheusDatasource
-                  query: 'go_memstats_alloc_bytes{cluster=~"$cluster",job=~".*etcd.*"}'
+                  query: 'go_memstats_alloc_bytes{job=~".*etcd.*"}'
                   seriesNameFormat: 'Alloc All {{instance}}'
           - kind: TimeSeriesQuery
             spec:
@@ -487,7 +470,7 @@ spec:
                 spec:
                   datasource:
                     kind: PrometheusDatasource
-                  query: 'go_memstats_heap_alloc_bytes{cluster=~"$cluster",job=~".*etcd.*"}'
+                  query: 'go_memstats_heap_alloc_bytes{job=~".*etcd.*"}'
                   seriesNameFormat: 'Alloc Heap {{instance}}'
           - kind: TimeSeriesQuery
             spec:
@@ -496,7 +479,7 @@ spec:
                 spec:
                   datasource:
                     kind: PrometheusDatasource
-                  query: 'rate(go_memstats_alloc_bytes_total{cluster=~"$cluster",job=~".*etcd.*"}[$__rate_interval])'
+                  query: 'rate(go_memstats_alloc_bytes_total{job=~".*etcd.*"}[$__rate_interval])'
                   seriesNameFormat: 'Alloc Rate All {{instance}}'
           - kind: TimeSeriesQuery
             spec:
@@ -505,7 +488,7 @@ spec:
                 spec:
                   datasource:
                     kind: PrometheusDatasource
-                  query: 'rate(go_memstats_heap_alloc_bytes{cluster=~"$cluster",job=~".*etcd.*"}[$__rate_interval])'
+                  query: 'rate(go_memstats_heap_alloc_bytes{job=~".*etcd.*"}[$__rate_interval])'
                   seriesNameFormat: 'Alloc Rate Heap {{instance}}'
           - kind: TimeSeriesQuery
             spec:
@@ -514,7 +497,7 @@ spec:
                 spec:
                   datasource:
                     kind: PrometheusDatasource
-                  query: 'go_memstats_stack_inuse_bytes{cluster=~"$cluster",job=~".*etcd.*"}'
+                  query: 'go_memstats_stack_inuse_bytes{job=~".*etcd.*"}'
                   seriesNameFormat: 'Inuse Stack {{instance}}'
           - kind: TimeSeriesQuery
             spec:
@@ -523,7 +506,7 @@ spec:
                 spec:
                   datasource:
                     kind: PrometheusDatasource
-                  query: 'go_memstats_heap_inuse_bytes{cluster=~"$cluster",job=~".*etcd.*"}'
+                  query: 'go_memstats_heap_inuse_bytes{job=~".*etcd.*"}'
                   seriesNameFormat: 'Inuse Heap {{instance}}'
           - kind: TimeSeriesQuery
             spec:
@@ -532,7 +515,7 @@ spec:
                 spec:
                   datasource:
                     kind: PrometheusDatasource
-                  query: 'process_resident_memory_bytes{cluster=~"$cluster",job=~".*etcd.*"}'
+                  query: 'process_resident_memory_bytes{job=~".*etcd.*"}'
                   seriesNameFormat: 'Resident Memory {{instance}}'
     "6_1":
       kind: Panel
@@ -565,7 +548,7 @@ spec:
                 spec:
                   datasource:
                     kind: PrometheusDatasource
-                  query: 'rate(process_cpu_seconds_total{cluster=~"$cluster",job=~".*etcd.*"}[$__rate_interval])'
+                  query: 'rate(process_cpu_seconds_total{job=~".*etcd.*"}[$__rate_interval])'
                   seriesNameFormat: '{{instance}}'
     "6_2":
       kind: Panel
@@ -598,7 +581,7 @@ spec:
                 spec:
                   datasource:
                     kind: PrometheusDatasource
-                  query: 'go_goroutines{cluster=~"$cluster",job=~".*etcd.*"}'
+                  query: 'go_goroutines{job=~".*etcd.*"}'
                   seriesNameFormat: '{{instance}}'
     "6_3":
       kind: Panel
@@ -631,7 +614,7 @@ spec:
                 spec:
                   datasource:
                     kind: PrometheusDatasource
-                  query: 'go_gc_duration_seconds{cluster=~"$cluster",job=~".*etcd.*"}'
+                  query: 'go_gc_duration_seconds{job=~".*etcd.*"}'
                   seriesNameFormat: '{{quantile}} - {{instance}}'
   layouts:
     - kind: Grid
